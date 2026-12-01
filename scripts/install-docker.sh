@@ -4,6 +4,7 @@ set -Eeuo pipefail
 RACKPAD_IMAGE="${RACKPAD_IMAGE:-ghcr.io/kobii-git/rackpad}"
 RACKPAD_TAG="${RACKPAD_TAG:-1.5.1}"
 RACKPAD_PORT="${RACKPAD_PORT:-3000}"
+RACKPAD_BIND="${RACKPAD_BIND:-127.0.0.1}"
 INSTALL_DIR="${INSTALL_DIR:-/opt/rackpad}"
 MONITOR_INTERVAL_MS="${MONITOR_INTERVAL_MS:-300000}"
 TRUST_PROXY="${TRUST_PROXY:-0}"
@@ -92,6 +93,7 @@ if [ ! -f "$INSTALL_DIR/.env" ]; then
 RACKPAD_IMAGE=$RACKPAD_IMAGE
 RACKPAD_TAG=$RACKPAD_TAG
 RACKPAD_PORT=$RACKPAD_PORT
+RACKPAD_BIND=$RACKPAD_BIND
 MONITOR_INTERVAL_MS=$MONITOR_INTERVAL_MS
 TRUST_PROXY=$TRUST_PROXY
 TRUSTED_HOSTS=$TRUSTED_HOSTS
@@ -118,7 +120,7 @@ services:
       TRUSTED_HOSTS: ${TRUSTED_HOSTS:-}
       TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
     ports:
-      - "${RACKPAD_PORT:-3000}:3000"
+      - "${RACKPAD_BIND:-127.0.0.1}:${RACKPAD_PORT:-3000}:3000"
     volumes:
       - rackpad_data:/data
     read_only: true
@@ -151,7 +153,12 @@ run $COMPOSE --env-file .env -f compose.yml up -d
 
 echo
 echo "Rackpad is starting."
-echo "Open: http://SERVER_IP:$RACKPAD_PORT"
+if [ "$RACKPAD_BIND" = "0.0.0.0" ]; then
+  echo "Open: http://SERVER_IP:$RACKPAD_PORT"
+else
+  echo "Open: http://$RACKPAD_BIND:$RACKPAD_PORT (bound to that address only)"
+  echo "To reach it from other machines, set RACKPAD_BIND=0.0.0.0 (or your LAN IP) in $INSTALL_DIR/.env and run: docker compose up -d"
+fi
 echo
 echo "Useful commands:"
 echo "  cd $INSTALL_DIR && docker compose ps"

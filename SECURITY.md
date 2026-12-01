@@ -39,6 +39,15 @@ disclosure whenever practical.
 
 ## Hardening guidance
 
+Defaults: the Docker compose files publish the port on `127.0.0.1` only
+(`RACKPAD_BIND`, set to `0.0.0.0` or a LAN IP to widen), and the app sends a
+strict `Content-Security-Policy` (`script-src 'self'`, no inline or eval
+scripts), `Permissions-Policy`, and HSTS over HTTPS.
+
+Known gap: the session token is stored in browser `localStorage`, so any script
+running on the page could read it. The CSP above is the mitigation. Moving the
+token to an HttpOnly cookie is a larger change and is tracked separately.
+
 Before exposing Rackpad beyond a trusted LAN, use:
 
 - HTTPS termination at a reverse proxy

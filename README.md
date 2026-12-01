@@ -400,6 +400,10 @@ Open:
 http://SERVER_IP:3000
 ```
 
+The container port is published on `127.0.0.1` by default. To reach Rackpad from
+other machines, set `RACKPAD_BIND=0.0.0.0` (or a LAN IP) in `.env` and run
+`docker compose up -d`.
+
 Manual no-clone compose install:
 
 ```bash
@@ -409,6 +413,7 @@ sudo curl -fsSLo compose.yml https://raw.githubusercontent.com/Kobii-git/Rackpad
 sudo tee .env >/dev/null <<'EOF'
 RACKPAD_IMAGE=ghcr.io/kobii-git/rackpad
 RACKPAD_TAG=1.5.10
+RACKPAD_BIND=127.0.0.1
 RACKPAD_PORT=3000
 MONITOR_INTERVAL_MS=300000
 TRUST_PROXY=0
@@ -427,7 +432,8 @@ docker compose up --build -d
 
 The compose stack:
 
-- exposes Rackpad on `${RACKPAD_PORT:-3000}`
+- exposes Rackpad on `${RACKPAD_BIND:-127.0.0.1}:${RACKPAD_PORT:-3000}`
+  (loopback only by default; set `RACKPAD_BIND=0.0.0.0` to widen)
 - stores SQLite data in the named volume `rackpad_data`
 - serves the compiled frontend and API from the same container
 - runs with a read-only root filesystem except for `/data` and `/tmp`
@@ -485,11 +491,18 @@ Example proxy files are included in:
 
 The app already sets:
 
-- `Content-Security-Policy`
+- `Content-Security-Policy` (`script-src 'self'` with no inline or eval scripts,
+  `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'none'`)
+- `Permissions-Policy`
 - `Strict-Transport-Security` when the request arrives over HTTPS
 - `X-Frame-Options`
 - `X-Content-Type-Options`
 - `Referrer-Policy`
+
+The session token is still kept in browser `localStorage` (a known gap, tracked
+separately); the strict CSP is the main mitigation because it blocks injected
+script from running and reading it. The root `nginx.conf` is an optional
+static-only front that the Docker image does not use.
 
 So the main deployment job is to terminate TLS, forward the correct `X-Forwarded-*` headers, and keep Rackpad reachable only through the hostname you trust.
 

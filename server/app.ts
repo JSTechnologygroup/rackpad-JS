@@ -166,11 +166,11 @@ export async function createApp() {
     reply.header("X-DNS-Prefetch-Control", "off");
     reply.header(
       "Permissions-Policy",
-      "camera=(), geolocation=(), microphone=()",
+      "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
     );
     reply.header(
       "Content-Security-Policy",
-      "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self' data:; frame-ancestors 'none'; img-src 'self' data:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'",
+      "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self' data:; form-action 'self'; frame-ancestors 'none'; img-src 'self' data: blob:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'",
     );
     if (req.url.startsWith("/api/")) {
       reply.header("Cache-Control", "no-store");
@@ -181,7 +181,7 @@ export async function createApp() {
     ) {
       reply.header(
         "Strict-Transport-Security",
-        "max-age=31536000; includeSubDomains",
+        "max-age=63072000; includeSubDomains",
       );
     }
     return payload;

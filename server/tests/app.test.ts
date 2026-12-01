@@ -148,6 +148,41 @@ test("non-api app routes serve the SPA index on refresh", async () => {
   );
 });
 
+test("responses carry the strict CSP, Permissions-Policy and HSTS over https", async () => {
+  ensureSpaIndex();
+
+  const res = await app.inject({
+    method: "GET",
+    url: "/compute",
+    headers: { "x-forwarded-proto": "https" },
+  });
+
+  const csp = String(res.headers["content-security-policy"] ?? "");
+  assert.match(csp, /(^|; )script-src 'self'(;|$)/);
+  assert.ok(!/script-src[^;]*unsafe-inline/.test(csp), "no inline scripts");
+  assert.ok(!/script-src[^;]*unsafe-eval/.test(csp), "no eval");
+  for (const directive of [
+    "default-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ]) {
+    assert.ok(csp.includes(directive), `CSP missing ${directive}`);
+  }
+  assert.equal(res.headers["x-frame-options"], "DENY");
+  assert.equal(res.headers["x-content-type-options"], "nosniff");
+  assert.equal(
+    res.headers["permissions-policy"],
+    "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+  );
+  assert.equal(
+    res.headers["strict-transport-security"],
+    "max-age=63072000; includeSubDomains",
+  );
+});
+
 test("IEEE OUI parser supports MA-L, MA-M, and MA-S prefixes", () => {
   const entries = parseIeeeOuiText(`
     F0-18-98   (hex)        Apple, Inc.

@@ -58,6 +58,11 @@ Open Rackpad at:
 http://LXC_IP:3000
 ```
 
+The script publishes the port on `127.0.0.1` by default, so this URL only works
+inside the LXC. To reach it from your network, install with
+`RACKPAD_BIND=0.0.0.0` (or a LAN IP), or set it in `/opt/rackpad/.env` and run
+`docker compose up -d`.
+
 ## Install a specific version or port
 
 The script defaults to the current stable release. To install the current beta:
@@ -72,6 +77,13 @@ To follow the newest stable GHCR image instead of pinning a release:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Kobii-git/Rackpad/main/scripts/install-docker.sh -o /tmp/install-rackpad.sh
 RACKPAD_TAG=latest bash /tmp/install-rackpad.sh
+```
+
+To publish on all interfaces:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Kobii-git/Rackpad/main/scripts/install-docker.sh -o /tmp/install-rackpad.sh
+RACKPAD_BIND=0.0.0.0 bash /tmp/install-rackpad.sh
 ```
 
 For a custom port:

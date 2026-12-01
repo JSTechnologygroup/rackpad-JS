@@ -33,6 +33,7 @@ Rackpad uses this environment file for Docker installs:
 ```bash
 RACKPAD_IMAGE=ghcr.io/kobii-git/rackpad
 RACKPAD_TAG=1.5.2
+RACKPAD_BIND=127.0.0.1
 RACKPAD_PORT=3000
 MONITOR_INTERVAL_MS=300000
 TRUST_PROXY=0
@@ -42,6 +43,10 @@ TRUSTED_ORIGINS=
 
 Most users only change:
 
+- `RACKPAD_BIND`: host address the port is published on, default `127.0.0.1`
+  (this machine only). Set `0.0.0.0` (all interfaces) or a specific LAN IP to
+  reach Rackpad from other machines. Keep the default when a reverse proxy on
+  the same host fronts Rackpad.
 - `RACKPAD_PORT`: host port to expose, default `3000`.
 - `RACKPAD_TAG`: release version to run, for example `1.5.2`, or `latest` for
   the newest stable GHCR image.
@@ -82,6 +87,7 @@ Create `.env`:
 sudo tee .env >/dev/null <<'EOF'
 RACKPAD_IMAGE=ghcr.io/kobii-git/rackpad
 RACKPAD_TAG=1.5.2
+RACKPAD_BIND=127.0.0.1
 RACKPAD_PORT=3000
 MONITOR_INTERVAL_MS=300000
 TRUST_PROXY=0
@@ -106,6 +112,11 @@ Open:
 ```text
 http://SERVER_IP:3000
 ```
+
+The port is published on `127.0.0.1` by default, so `SERVER_IP` only works from
+the server itself until you set `RACKPAD_BIND=0.0.0.0` (or a LAN IP) in `.env`
+and run `docker compose up -d`. Existing installs that upgrade to this compose
+file become loopback-only until that line is added.
 
 ### 2B. Clone The Repo And Build Locally
 
@@ -213,6 +224,7 @@ Invoke-WebRequest `
 @'
 RACKPAD_IMAGE=ghcr.io/kobii-git/rackpad
 RACKPAD_TAG=1.5.2
+RACKPAD_BIND=127.0.0.1
 RACKPAD_PORT=3000
 MONITOR_INTERVAL_MS=300000
 TRUST_PROXY=0
@@ -235,8 +247,10 @@ Open:
 http://localhost:3000
 ```
 
-For access from another machine on your LAN, use the Windows host IP and allow
-TCP `3000` through Windows Firewall if needed.
+For access from another machine on your LAN, set `RACKPAD_BIND=0.0.0.0` in
+`.env`, run `docker compose up -d`, use the Windows host IP, and allow TCP
+`3000` through Windows Firewall if needed. The default `127.0.0.1` binding is
+reachable from the Windows host only.
 
 ### Windows Source Build
 
@@ -426,12 +440,25 @@ Included examples:
 - [deploy/Caddyfile.example](./deploy/Caddyfile.example)
 - [deploy/nginx-rackpad.conf](./deploy/nginx-rackpad.conf)
 
+Leave `RACKPAD_BIND` at `127.0.0.1` when the proxy runs on the same host, so the
+plain-HTTP port is not reachable around the TLS proxy.
+
 Your proxy should pass:
 
 - `Host`
 - `X-Forwarded-Host`
 - `X-Forwarded-Proto`
 - `X-Forwarded-For`
+
+Security headers: the Rackpad app itself sends a strict `Content-Security-Policy`
+(`script-src 'self'`, no inline or eval scripts, `object-src 'none'`,
+`frame-ancestors 'none'`), `Permissions-Policy`, `X-Frame-Options`,
+`X-Content-Type-Options` and `Referrer-Policy`, and sends
+`Strict-Transport-Security` (2 years) whenever the request arrives over HTTPS
+(`X-Forwarded-Proto: https`). The two proxy examples also set HSTS at the TLS
+terminator. The root `nginx.conf` is an optional static-only front that is not
+used by the Docker image; it listens on plain HTTP and therefore does not set
+HSTS, so set it at your TLS proxy.
 
 ## Troubleshooting
 
@@ -461,7 +488,9 @@ docker compose logs -f
 ### Port 3000 Is Not Reachable
 
 Check the host firewall, Proxmox firewall, router/firewall rules, Windows
-Firewall, or change `RACKPAD_PORT` in `.env`.
+Firewall, or change `RACKPAD_PORT` in `.env`. If it works from the server but not from
+another machine, `RACKPAD_BIND` is still at its `127.0.0.1` default; set it to
+`0.0.0.0` or a LAN IP and run `docker compose up -d`.
 
 ### Native Install Fails At `better-sqlite3`
 

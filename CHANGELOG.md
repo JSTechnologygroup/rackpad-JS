@@ -6,6 +6,30 @@ Rackpad uses semantic versioning and Git tags in the form `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Security
+
+- JSTG-030: Docker compose files and `scripts/install-docker.sh` now publish
+  the port on `127.0.0.1` by default via the new `RACKPAD_BIND` variable
+  (`${RACKPAD_BIND:-127.0.0.1}:${RACKPAD_PORT:-3000}:3000`). **Behaviour
+  change:** existing installs that pull this compose file become loopback-only
+  until `RACKPAD_BIND=0.0.0.0` (or a LAN IP) is set in `.env`. Reverse-proxy
+  installs on the same host are unaffected.
+- The app CSP gains `form-action 'self'` and `blob:` in `img-src`; the
+  Permissions-Policy now also denies `payment` and `usb`; HSTS is now two years
+  (`max-age=63072000; includeSubDomains`) in the app and in the Caddy and nginx
+  TLS examples.
+- `nginx.conf` (optional static-only front, not used by the Docker image) now
+  sends a strict Content-Security-Policy, Permissions-Policy, nosniff, DENY and
+  Referrer-Policy. The set is repeated in every `location`, because nginx
+  `add_header` in a location replaces inherited server-level headers (the old
+  config silently dropped them on `/assets/` and static files). HSTS is
+  deliberately not set there, since that nginx listens on plain HTTP behind a TLS
+  proxy; it lives in `deploy/Caddyfile.example` and `deploy/nginx-rackpad.conf`.
+- Added a server test that asserts the CSP, Permissions-Policy and HSTS headers.
+- Known gap, not changed here: the session token is still stored in browser
+  `localStorage`; the strict CSP is the mitigation. `style-src` keeps
+  `'unsafe-inline'` for now.
+
 ## [1.5.10] - 2026-06-06
 
 ### Added
